@@ -44,7 +44,29 @@ mod sync_configs {
 mod sync_config {
     use eva_rt::main;
 
-    #[main(config(super::config))]
+    #[main(configure(super::config), configure(|cfg| cfg))]
+    fn main() {}
+}
+
+mod runtime_calls {
+    use eva_rt::{Runtime, main};
+
+    trait RuntimeExt {
+        fn any(self, value: u32) -> Self;
+        fn test(self, value: u32) -> Self;
+    }
+
+    impl RuntimeExt for Runtime {
+        fn any(self, _: u32) -> Self {
+            self
+        }
+
+        fn test(self, _: u32) -> Self {
+            self
+        }
+    }
+
+    #[main(any(7), test(123))]
     fn main() {}
 }
 
@@ -91,7 +113,7 @@ mod async_configs {
 mod async_config {
     use eva_rt::main;
 
-    #[main(config(super::config))]
+    #[main(configure(super::config))]
     async fn main() {}
 }
 
@@ -105,14 +127,14 @@ fn check(args: Args, configs: ComponentConfigs) {
 }
 
 #[cfg(not(feature = "tokio"))]
-#[main(config(config))]
+#[main(configure(config))]
 fn main(args: Args, configs: ComponentConfigs) -> eyre::Result<()> {
     check(args, configs);
     Ok(())
 }
 
 #[cfg(feature = "tokio")]
-#[main(config(config))]
+#[main(configure(config))]
 async fn main(args: Args, configs: ComponentConfigs) -> eyre::Result<()> {
     tokio::task::yield_now().await;
     check(args, configs);

@@ -54,7 +54,10 @@ use syn::{
 /// }
 /// ```
 ///
-/// Use `config(path)` to customize the runtime's configuration builder:
+/// Attribute arguments become `Runtime` builder method calls in their original order:
+/// `#[main(any(thing), test(123))]` starts with `Runtime::new().any(thing).test(123)`.
+/// Inherent and extension trait methods work alike, and method arguments are ordinary Rust tokens.
+/// For example, `configure(path)` customizes the configuration builder:
 ///
 /// ```rust
 /// use eva::{data, main, rt::cfg};
@@ -64,7 +67,7 @@ use syn::{
 ///     count: u32,
 /// }
 ///
-/// #[main(config(config))]
+/// #[main(configure(config))]
 /// async fn main(args: eva::rt::cli::NoArgs, configs: cfg::ComponentConfigs) {
 ///     assert_eq!(configs.get::<Settings>().count, 7);
 /// }
@@ -75,50 +78,43 @@ use syn::{
 /// ```
 ///
 /// The runtime path is discovered through `eva-rt` or `eva`, respecting dependency renames.
-/// `crate = path` overrides it, for example `#[main(crate = ::eva)]`.
+/// The reserved macro option `crate = path` overrides it, for example `#[main(crate = ::eva)]`.
 #[proc_macro_attribute]
 pub fn main(args: TokenStream, item: TokenStream) -> TokenStream {
     eva_macros_common::run(args.into(), item.into(), expand, |item| item).into()
 }
 
+struct RuntimeCall {
+    method: syn::Ident,
+    args: TokenStream2,
+}
+
 struct Opts {
-    config: Option<syn::Path>,
+    calls: Vec<RuntimeCall>,
     runtime: Option<syn::Path>,
 }
 
 impl Parse for Opts {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mut opts = Self {
-            config: None,
+            calls: Vec::new(),
             runtime: None,
         };
         while !input.is_empty() {
-            let key = syn::Ident::parse_any(input)?;
-            match key.to_string().as_str() {
-                "config" => {
-                    if opts.config.is_some() {
-                        return Err(syn::Error::new(key.span(), "duplicate option `config`"));
-                    }
-                    let content;
-                    parenthesized!(content in input);
-                    opts.config = Some(content.parse()?);
-                    if !content.is_empty() {
-                        return Err(content.error("expected a single configuration function path"));
-                    }
+            let method = syn::Ident::parse_any(input)?;
+            if method == "crate" {
+                if opts.runtime.is_some() {
+                    return Err(syn::Error::new(method.span(), "duplicate option `crate`"));
                 }
-                "crate" => {
-                    if opts.runtime.is_some() {
-                        return Err(syn::Error::new(key.span(), "duplicate option `crate`"));
-                    }
-                    input.parse::<Token![=]>()?;
-                    opts.runtime = Some(input.parse()?);
-                }
-                _ => {
-                    return Err(syn::Error::new(
-                        key.span(),
-                        "unknown option; expected `config(...)` or `crate = ...`",
-                    ));
-                }
+                input.parse::<Token![=]>()?;
+                opts.runtime = Some(input.parse()?);
+            } else {
+                let content;
+                parenthesized!(content in input);
+                opts.calls.push(RuntimeCall {
+                    method,
+                    args: content.parse()?,
+                });
             }
             if input.is_empty() {
                 break;
@@ -183,7 +179,10 @@ fn expand(args: TokenStream2, item: TokenStream2) -> syn::Result<TokenStream2> {
             ::core::result::Result::Ok(())
         }),
     };
-    let configure = opts.config.map(|config| quote!(.configure(#config)));
+    let calls = opts.calls.into_iter().map(|call| {
+        let RuntimeCall { method, args } = call;
+        quote!(.#method(#args))
+    });
     let run = if is_async {
         quote!(run)
     } else {
@@ -203,7 +202,7 @@ fn expand(args: TokenStream2, item: TokenStream2) -> syn::Result<TokenStream2> {
         #(#attrs)*
         #vis fn main() -> #runtime::_priv::eyre::Result<()> {
             #runtime::_priv::Runtime::new()
-                #configure
+                #(#calls)*
                 .#run(#outer)
         }
     })

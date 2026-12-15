@@ -48,7 +48,7 @@ struct Args {
     count: u32,
 }
 
-#[main(config(config))]
+#[main(configure(config))]
 fn main(args: Args, configs: cfg::ComponentConfigs) -> eyre::Result<()> {
     assert_eq!(args.count, 12);
     assert_eq!(configs.get::<Settings>().count, 7);
@@ -65,8 +65,10 @@ fn config(cfg: cfg::Builder) -> cfg::Builder {
 }
 ```
 
-Make the function `async` and enable `tokio` to use the asynchronous runtime. `config(path)` is
-optional. The same macro is available as `#[eva_rt::main]` when using the standalone runtime crate.
+Make the function `async` and enable `tokio` to use the asynchronous runtime. Attribute arguments
+are forwarded as `Runtime` builder calls in order: `#[main(any(thing), test(123))]` produces
+`Runtime::new().any(thing).test(123)`. The same macro is available as `#[eva_rt::main]` when using
+the standalone runtime crate.
 
 `eva-data/rand` adds random sampling for `#[int]` enums. `eva-core` enables it automatically.
 
