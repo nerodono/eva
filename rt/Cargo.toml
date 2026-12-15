@@ -6,7 +6,8 @@ license.workspace = true
 
 [features]
 default = []
-cli = ["dep:clap", "figment"]
+tokio = ["dep:tokio"]
+cli = ["dep:clap", "figment", "dep:eva-rt-macros"]
 figment = ["dep:figment", "figment/json", "figment/toml", "figment/env"]
 yaml = ["figment", "figment/yaml"]
 logforth = ["dep:logforth"]
@@ -15,10 +16,11 @@ enable-tracing = ["fastrace/enable"]
 
 [dependencies]
 eva-core = { path = "../core" }
+eva-rt-macros = { path = "macros", optional = true }
 serde.workspace = true
 eyre.workspace = true
 compact_str.workspace = true
-tokio = { workspace = true, features = ["rt-multi-thread"] }
+tokio = { workspace = true, features = ["rt-multi-thread"], optional = true }
 log.workspace = true
 fastrace.workspace = true
 pin-project-lite.workspace = true
@@ -30,3 +32,9 @@ base64 = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+harness = false
+required-features = ["cli"]

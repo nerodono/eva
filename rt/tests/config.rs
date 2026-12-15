@@ -112,6 +112,7 @@ fn environment_overrides_files_but_not_typed_values() {
     assert_eq!(typed.build().unwrap().get::<Settings>().count, 42);
 }
 
+#[cfg(feature = "tokio")]
 #[test]
 fn executor_builds_both_flavors() {
     use eva_rt::executor::{Config, Flavor, ThreadsCount};

@@ -1,3 +1,5 @@
+#![cfg(feature = "tokio")]
+
 use eva_core::data;
 use eva_rt::{
     Components,

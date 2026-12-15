@@ -5,7 +5,7 @@ edition = "2024"
 license.workspace = true
 
 [workspace]
-members = ["core", "core/macros", "data", "data/macros", "handlers", "handlers/macros", "rt", "macros-common", "utils"]
+members = ["core", "core/macros", "data", "data/macros", "handlers", "handlers/macros", "rt", "rt/macros", "macros-common", "utils"]
 resolver = "3"
 
 [workspace.package]
@@ -15,6 +15,7 @@ license = "WTFPL"
 default = ["handlers"]
 handlers = ["dep:eva-handlers"]
 rt = ["dep:eva-rt"]
+tokio = ["rt", "eva-rt/tokio"]
 cli = ["rt", "eva-rt/cli"]
 figment = ["rt", "eva-rt/figment"]
 yaml = ["rt", "eva-rt/yaml"]

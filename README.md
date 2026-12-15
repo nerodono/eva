@@ -30,9 +30,43 @@ Use `eva` for the umbrella API, or depend on individual crates:
 | [`eva-handlers`](handlers/) | Endpoints, middleware, and service macros. |
 | [`eva-rt`](rt/) | `Runtime`, `Components`, configuration, and executor setup. |
 
-`eva` includes core and handlers by default. Enable `rt` for `eva::rt`, `cli` for
-`Runtime` with command-line parsing, and `logforth` for logging. Use `figment` for
-JSON/TOML and env configuration, `yaml` for YAML, and `otel` for OpenTelemetry logging.
+`eva` includes core and handlers by default. Enable `rt` for `eva::rt` and `cli` for
+`Runtime` with command-line parsing and synchronous `Runtime::run_sync`. Enable `tokio`
+for async `Runtime::run`, `Components`, and Tokio executor setup. Use `logforth` for logging,
+`figment` for JSON/TOML and env configuration, `yaml` for YAML, and `otel` for OpenTelemetry logging.
+
+The `cli` feature also provides `#[main]`. It accepts an optional application `clap::Args`
+parameter followed by an optional `ComponentConfigs` parameter. With no parameters, arguments
+are `NoArgs`. A missing or unit return type becomes `Ok(())`; otherwise return `eyre::Result<()>`:
+
+```rust
+use eva::{main, rt::cfg};
+
+#[derive(clap::Args)]
+struct Args {
+    #[arg(long, default_value_t = 12)]
+    count: u32,
+}
+
+#[main(config(config))]
+fn main(args: Args, configs: cfg::ComponentConfigs) -> eyre::Result<()> {
+    assert_eq!(args.count, 12);
+    assert_eq!(configs.get::<Settings>().count, 7);
+    Ok(())
+}
+
+#[eva::data]
+struct Settings {
+    count: u32,
+}
+
+fn config(cfg: cfg::Builder) -> cfg::Builder {
+    cfg.set("worker", Settings { count: 7 })
+}
+```
+
+Make the function `async` and enable `tokio` to use the asynchronous runtime. `config(path)` is
+optional. The same macro is available as `#[eva_rt::main]` when using the standalone runtime crate.
 
 `eva-data/rand` adds random sampling for `#[int]` enums. `eva-core` enables it automatically.
 
