@@ -2,15 +2,18 @@
 
 use std::borrow::Cow;
 
-use crate::schemars::{self, JsonSchema};
+use crate::{
+    data,
+    schemars::{self, JsonSchema},
+};
 use serde::{Deserialize, Serialize, de};
 
 macro_rules! constant_bool {
     ($name:ident, $error:ident, $value:literal, $display:literal, $message:literal) => {
-        #[crate::data(copy, ord, error, display($message), crate = crate)]
+        #[data(copy, ord, error, display($message), crate = crate)]
         pub struct $error;
 
-        #[crate::data(copy, ord, not(serde, schemars), display($display), crate = crate)]
+        #[data(copy, ord, not(serde, schemars), display($display), crate = crate)]
         #[derive(Default)]
         pub enum $name {
             #[default]
